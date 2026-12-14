@@ -1,0 +1,76 @@
+{
+  "_about": "Hand-checked fare facts that are NOT in the GTFS feeds (child fares, payment rules, passes, planned changes). Every entry has its official source and the date it was checked. build_data.py merges this with the GTFS fare files into site/data/fares.json and fails if the feed and this file disagree. See docs/VERIFIED.md.",
+  "checked": "2026-12-14",
+  "operators": {
+    "subway": {
+      "name": "Kyoto Municipal Subway",
+      "adult": [220, 260, 290, 330, 360],
+      "child": [110, 130, 150, 170, 180],
+      "zones": ["1区", "2区", "3区", "4区", "5区"],
+      "source": "https://www.city.kyoto.lg.jp/kotsu/page/0000240757.html",
+      "payment": [
+        "Touch your IC card (ICOCA, Suica, PASMO and other national IC cards) at the gate, or buy a ticket from the machine."
+      ],
+      "payment_source": "https://www.city.kyoto.lg.jp/kotsu/page/0000214550.html"
+    },
+    "citybus": {
+      "name": "Kyoto City Bus",
+      "uniform_adult": 230,
+      "uniform_child": 120,
+      "child_by_adult": { "230": 120, "500": 250 },
+      "source": "https://www.city.kyoto.lg.jp/kotsu/page/0000240682.html",
+      "outside_zone_source": "https://www.city.kyoto.lg.jp/kotsu/page/0000090842.html",
+      "payment": {
+        "default": "Board by the rear door; get off at the front and pay as you leave. IC card (ICOCA, Suica…) or cash. The fare box gives change for coins and ¥1,000 notes; change ¥2,000/¥5,000/¥10,000 notes before you board. Some buses already board at the front: follow the signs on the bus.",
+        "distance": "The fare on this route depends on how far you ride: take a numbered ticket (整理券) as you board, or touch your IC card when boarding as well as when getting off. Without a ticket you pay the fare from the first stop.",
+        "express": "Tourist express: board by the front door and pay as you board."
+      },
+      "payment_source": [
+        "https://www.city.kyoto.lg.jp/kotsu/page/0000324695.html",
+        "https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/bus/howtoride_bus.html",
+        "https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/bus/howtoride_bus_1_0.html"
+      ],
+      "boarding_change": {
+        "text": "Kyoto City Bus is moving 60 uniform-fare routes to front-door boarding, with a target of the end of FY2028 (March 2029). Some buses already board at the front: follow the signs on the bus.",
+        "source": "https://www.city.kyoto.lg.jp/kotsu/page/0000349533.html"
+      }
+    },
+    "kyotobus": {
+      "name": "Kyoto Bus",
+      "payment": {
+        "default": "Kyoto Bus fares depend on how far you ride. Check the fare display at the front of the bus."
+      },
+      "payment_note": "Kyoto Bus boarding and payment rules were not checked against an official page yet; the text only says what the feed shows (distance-based fares).",
+      "source": "https://www.kyotobus.jp/"
+    }
+  },
+  "passes": [
+    {
+      "name": "Subway & Bus 1-day pass (地下鉄・バス1日券)",
+      "adult": 1100, "child": 550,
+      "covers": "All Kyoto City Subway lines and all City Bus routes (including outside the uniform zone), plus some Kyoto Bus, Keihan Bus and JR Bus routes.",
+      "source": "https://www.city.kyoto.lg.jp/kotsu/page/0000028378.html"
+    },
+    {
+      "name": "Subway 1-day pass (地下鉄1日券)",
+      "adult": 800, "child": 400,
+      "covers": "All Kyoto City Subway lines.",
+      "source": "https://www.city.kyoto.lg.jp/kotsu/page/0000028376.html"
+    }
+  ],
+  "planned": [
+    {
+      "id": "citybus-two-tier-fy2027",
+      "operator": "citybus",
+      "status": "planned",
+      "effective_from": null,
+      "title": "Two-tier City Bus fare (市民優先価格)",
+      "summary": "Kyoto plans a two-tier fare for the City Bus uniform zone during FY2027: Kyoto residents ¥200, everyone else ¥360. Approved by the city council on 2026-12-08; it still needs national approval and no start date has been announced.",
+      "uniform_adult": { "resident": 200, "non_resident": 360 },
+      "sources": [
+        "https://news.yahoo.co.jp/articles/df2c082bba119739d9a07c69f9e26691e9f8518c",
+        "https://www.j-cast.com/2026/12/10519748.html?p=all"
+      ]
+    }
+  ]
+}

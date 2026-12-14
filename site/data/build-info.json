@@ -1,0 +1,44 @@
+{
+ "built": "2026-12-14",
+ "feeds": [
+  {
+   "key": "subway",
+   "version": "20260314",
+   "start": 20260314,
+   "end": 20270331,
+   "stale": false,
+   "source": "mirror:github.com/smartfoloo/shippe"
+  },
+  {
+   "key": "citybus",
+   "version": "Kyoto_City_Bus_GTFS_2026_0009_01",
+   "start": 20260729,
+   "end": 20270331,
+   "stale": false,
+   "source": "mirror:github.com/smartfoloo/buslab"
+  },
+  {
+   "key": "kyotobus",
+   "version": "20260803_20260930",
+   "start": 20260803,
+   "end": 20260930,
+   "stale": true,
+   "source": "mirror:github.com/smartfoloo/buslab"
+  }
+ ],
+ "counts": {
+  "stops": 2369,
+  "stations": 32,
+  "exits": 137,
+  "groups": 878,
+  "routes": 192,
+  "patterns": 558,
+  "trips": 23081,
+  "places": 9934
+ },
+ "sha256": {
+  "transit.json": "16ec8a790d4b3e1c13320bd3a915b97946596219cdcec9da17e500c93e2074cb",
+  "places.json": "50ede2610079f29b948f6a96e5ad36f8db976d27310971f953bce85a6b45d5c6",
+  "fares.json": "728655394cb8653eb6ebad4753a60ca5dde22b06adbbc03024718f44133d9377"
+ }
+}

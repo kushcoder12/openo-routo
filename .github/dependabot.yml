@@ -1,0 +1,8 @@
+# Keeps the SHA-pinned GitHub Actions up to date. (The site has no npm dependencies; the only
+# vendored library, MapLibre, is pinned by hash in site/vendor/VERSIONS.md.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

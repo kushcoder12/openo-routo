@@ -38,6 +38,9 @@ SUBWAY_LINES = {
     "TOZ": ("Tozai Line", "東西線"),
 }
 
+# south, north, west, east — must match BBOX in site/js/fragment.js (checked by check_data.mjs)
+BBOX = (34.86, 35.30, 135.58, 135.90)
+
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
@@ -161,7 +164,8 @@ def build():
         if not os.path.isdir(d):
             sys.exit("missing feed folder: " + d + "  (run scripts/fetch_data.sh)")
         data = {n: read_csv(os.path.join(d, n + ".txt")) for n in (
-            "feed_info", "calendar", "calendar_dates", "routes", "trips", "stops", "transfers")}
+            "feed_info", "calendar", "calendar_dates", "routes", "trips", "stops", "transfers",
+            "fare_attributes", "fare_rules")}
         data["tr"] = Tr(read_csv(os.path.join(d, "translations.txt")))
         all_feed_data.append(data)
 
@@ -412,6 +416,13 @@ def build():
             if a is not None and b is not None:
                 xfers.append([a, b])
 
+    sources = read_sources()
+    for f in feeds_out:
+        f["source"] = sources.get(f["key"], "unknown")
+
+    fares = build_fares(all_feed_data, feeds_out, routes_out, stops_out, stations_out,
+                        station_index, stop_index, route_index, patterns_out)
+
     transit = {
         "built": TODAY.isoformat(),
         "feeds": feeds_out,
@@ -433,7 +444,143 @@ def build():
         len(groups_out), len(routes_out), len(patterns_out), n_split, n_trips))
     for w in warnings[:10]:
         print("warn:", w)
+    with open(os.path.join(OUT, "fares.json"), "w", encoding="utf-8") as f:
+        json.dump(fares, f, ensure_ascii=False, separators=(",", ":"))
+    transit["_counts"] = {
+        "stops": len(stops_out), "stations": len(stations_out),
+        "exits": sum(len(s["exits"]) for s in stations_out), "groups": len(groups_out),
+        "routes": len(routes_out), "patterns": len(patterns_out), "trips": n_trips,
+    }
     return transit
+
+
+# ------------------------------------------------------------------ provenance
+def read_sources():
+    """raw/SOURCE.json is written by fetch_data.sh: {feed_key: "odpt" | "mirror:<repo>"}."""
+    p = os.path.join(RAW, "SOURCE.json")
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ------------------------------------------------------------------ fares
+def build_fares(all_feed_data, feeds_out, routes_out, stops_out, stations_out,
+                station_index, stop_index, route_index, patterns_out):
+    """GTFS fares v1 (fare_attributes + fare_rules) -> compact site/data/fares.json,
+    merged with the hand-checked facts in scripts/fares_manual.json.
+
+    subway:  one fare per subway trip (entry station -> exit station), tier matrix by station.
+    buses:   per route; either one flat price for the route, or origin->destination prices.
+    A route is collapsed to a flat price only if every boardable pair on it has a rule with that
+    same price, so the compact form never invents a fare the feed doesn't give.
+    """
+    with open(os.path.join(ROOT, "scripts", "fares_manual.json"), encoding="utf-8") as f:
+        manual = json.load(f)
+    out = {"built": TODAY.isoformat(), "currency": "JPY", "checked": manual["checked"],
+           "operators": {}, "passes": manual["passes"], "planned": manual["planned"]}
+    problems = []
+
+    # boardable (from, to) stop pairs per route, from the patterns we ship
+    pairs_by_route = defaultdict(set)
+    for ridx, head, head_en, stops, nopu, nodo, trips in patterns_out:
+        nopu, nodo = set(nopu), set(nodo)
+        for i in range(len(stops)):
+            if i in nopu:
+                continue
+            for j in range(i + 1, len(stops)):
+                if j not in nodo:
+                    pairs_by_route[ridx].add((stops[i], stops[j]))
+
+    for fi, (key, folder, name_en, name_ja, mode) in enumerate(FEEDS):
+        data = all_feed_data[fi]
+        m = manual["operators"].get(key, {})
+        price = {r["fare_id"]: int(r["price"]) for r in data["fare_attributes"]}
+        rules = data["fare_rules"]
+        op = {"feed": fi, "name": m.get("name", name_en), "valid": [feeds_out[fi]["start"], feeds_out[fi]["end"]],
+              "stale": feeds_out[fi]["stale"], "source": m.get("source", ""), "payment": m.get("payment", {})}
+        if m.get("payment_source"):
+            op["payment_source"] = m["payment_source"]
+        if m.get("boarding_change"):
+            op["boarding_change"] = m["boarding_change"]
+
+        if mode == "subway":
+            tiers = sorted(set(price.values()))
+            if tiers != m.get("adult"):
+                problems.append("subway fare tiers in feed %s != checked %s" % (tiers, m.get("adult")))
+            n = len(stations_out)
+            grid = [["-"] * n for _ in range(n)]
+            for r in rules:
+                a = station_index.get((fi, r["origin_id"]))
+                b = station_index.get((fi, r["destination_id"]))
+                if a is None or b is None or r["fare_id"] not in price:
+                    continue
+                grid[a][b] = str(tiers.index(price[r["fare_id"]]))
+            # the two Karasuma Oike stations (one per line) are one fare station: no fare between them
+            missing = sum(1 for a in range(n) for b in range(n)
+                          if a != b and grid[a][b] == "-" and stations_out[a]["ja"] != stations_out[b]["ja"])
+            if missing:
+                problems.append("subway: %d station pairs without a fare" % missing)
+            op.update({"kind": "subway", "adult": tiers, "child": m.get("child"), "matrix": ["".join(row) for row in grid]})
+            out["operators"][key] = op
+            continue
+
+        # zone id -> our stop indexes (zone ids are stop ids in both Kyoto bus feeds)
+        zone_stops = defaultdict(list)
+        for s in data["stops"]:
+            z = s.get("zone_id")
+            if z and (fi, s["stop_id"]) in stop_index:
+                zone_stops[z].append(stop_index[(fi, s["stop_id"])])
+        route_flat, od = {}, defaultdict(dict)
+        for r in rules:
+            ridx = route_index.get((fi, r["route_id"]))
+            p = price.get(r["fare_id"])
+            if ridx is None or p is None:
+                continue
+            if not r["origin_id"] and not r["destination_id"]:
+                route_flat[ridx] = p
+                continue
+            for a in zone_stops.get(r["origin_id"], []):
+                for b in zone_stops.get(r["destination_id"], []):
+                    od[ridx][(a, b)] = p
+        prices = sorted(set(list(route_flat.values()) + [p for d in od.values() for p in d.values()]))
+        pidx = {p: i for i, p in enumerate(prices)}
+        flat, odc = {}, {}
+        covered = total = 0
+        for ridx in sorted(set(r for r in pairs_by_route if routes_out[r][0] == fi)):
+            pairs = pairs_by_route[ridx]
+            d = od.get(ridx, {})
+            got = {pr: d[pr] for pr in pairs if pr in d}
+            fallback = route_flat.get(ridx)
+            total += len(pairs)
+            covered += sum(1 for pr in pairs if pr in got or fallback is not None)
+            vals = set(got.values())
+            if not d and fallback is not None:
+                flat[str(ridx)] = pidx[fallback]
+            elif len(got) == len(pairs) and len(vals) == 1 and (fallback is None or fallback in vals):
+                flat[str(ridx)] = pidx[vals.pop()]
+            elif d:
+                byo = defaultdict(list)
+                for (a, b), p in sorted(d.items()):
+                    if (a, b) in pairs:
+                        byo[a] += [b, pidx[p]]
+                odc[str(ridx)] = {str(a): v for a, v in byo.items()}
+                if fallback is not None:
+                    flat[str(ridx)] = pidx[fallback]
+        op.update({"kind": "bus", "prices": prices, "flat": flat, "od": odc,
+                   "coverage": round(covered / total, 4) if total else 0})
+        if m.get("uniform_adult"):
+            op["uniform"] = {"adult": m["uniform_adult"], "child": m["uniform_child"]}
+            if m["uniform_adult"] not in prices:
+                problems.append("%s: checked uniform fare %d not in feed prices" % (key, m["uniform_adult"]))
+        if m.get("child_by_adult"):
+            op["child_by_adult"] = m["child_by_adult"]
+        out["operators"][key] = op
+        print("fares %s: %d prices, %d flat routes, %d OD routes, %.1f%% of boardable pairs priced" % (
+            key, len(prices), len(flat), len(odc), 100.0 * covered / max(total, 1)))
+    if problems:
+        sys.exit("fare check failed:\n  " + "\n  ".join(problems))
+    return out
 
 
 # ------------------------------------------------------------------ places
@@ -580,6 +727,9 @@ def build_places(transit):
 
     raw_places.extend([list(p) for p in MANUAL_PLACES])
     # de-duplicate: same Japanese name within 250 m -> keep most important
+    # OSM "center" of a big area can fall just outside the query box: keep only points inside the
+    # same Kyoto box the app accepts (site/js/fragment.js BBOX).
+    raw_places = [p for p in raw_places if BBOX[0] <= p[3] <= BBOX[1] and BBOX[2] <= p[4] <= BBOX[3]]
     raw_places.sort(key=lambda p: -p[6])
     kept, grid = [], defaultdict(list)
     for p in raw_places:
@@ -614,9 +764,31 @@ def build_places(transit):
         print("aliases without an OSM match:", missing)
 
 
+def write_build_info(transit):
+    """site/data/build-info.json: what the data sanity gate (scripts/check_data.mjs) compares."""
+    import hashlib
+    with open(os.path.join(OUT, "places.json"), encoding="utf-8") as f:
+        n_places = len(json.load(f)["places"])
+    counts = dict(transit["_counts"], places=n_places)
+    files = {}
+    for fn in ("transit.json", "places.json", "fares.json"):
+        with open(os.path.join(OUT, fn), "rb") as f:
+            files[fn] = hashlib.sha256(f.read()).hexdigest()
+    info = {
+        "built": transit["built"],
+        "feeds": [{k: x[k] for k in ("key", "version", "start", "end", "stale", "source")} for x in transit["feeds"]],
+        "counts": counts,
+        "sha256": files,
+    }
+    with open(os.path.join(OUT, "build-info.json"), "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
+    print("counts:", counts)
+
+
 if __name__ == "__main__":
     tr = build()
     build_places(tr)
-    for fn in ("transit.json", "places.json"):
+    write_build_info(tr)
+    for fn in ("transit.json", "places.json", "fares.json"):
         p = os.path.join(OUT, fn)
         print("%-14s %7.1f KB" % (fn, os.path.getsize(p) / 1024))

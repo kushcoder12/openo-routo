@@ -1,0 +1,66 @@
+name: Refresh timetables (official ODPT data)
+
+# Weekly, or by hand. Runs only when the ODPT_KEY secret exists (Settings → Secrets → Actions).
+# Downloads the official feeds (never mirrors), rebuilds the data and guide, runs every test and
+# the data sanity gate, then pushes a branch and opens a pull request. Nothing is deployed until
+# that pull request is merged.
+on:
+  schedule:
+    - cron: "17 20 * * 0" # Monday 05:17 Kyoto time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      HAS_KEY: ${{ secrets.ODPT_KEY != '' }}
+    steps:
+      - name: Skip without an ODPT key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::ODPT_KEY secret not set; nothing to do."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 22
+      - name: Download official feeds + OpenStreetMap
+        if: env.HAS_KEY == 'true'
+        env:
+          ODPT_KEY: ${{ secrets.ODPT_KEY }}
+        run: scripts/fetch_data.sh
+      - name: Build data and guide
+        if: env.HAS_KEY == 'true'
+        run: |
+          python3 scripts/build_data.py
+          node scripts/build_guide.mjs
+      - name: Tests and data gate
+        if: env.HAS_KEY == 'true'
+        run: |
+          node scripts/check_vendor.mjs
+          node scripts/lint_html.mjs
+          node scripts/test_security.mjs
+          node scripts/test_router.mjs
+          node scripts/check_data.mjs --baseline https://kushcoder12.github.io/openo-routo/data/build-info.json
+      - name: Open a pull request
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- site; then echo "No changes."; exit 0; fi
+          branch="data/refresh-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add site
+          git commit -q -m "data: refresh timetables from official ODPT feeds"
+          git push -q origin "$branch"
+          gh pr create --head "$branch" --title "Refresh timetables (official ODPT data)" \
+            --body "Automated refresh from the official ODPT downloads. All tests and the data sanity gate passed in the workflow run." \
+            || echo "::warning::Branch $branch pushed; open the pull request by hand (Actions may not be allowed to create pull requests)."

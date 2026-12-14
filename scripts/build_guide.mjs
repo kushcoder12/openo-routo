@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   createNetwork, planMany, departures, fmtTime, haversine, walkMin, walkMeters, addDays, weekdayMon0, compass, bearing,
 } from "../site/js/router.js";
+import { journeyFare, yen } from "../site/js/fares.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(ROOT, "site");
@@ -16,6 +17,8 @@ const BASE_URL = process.env.SITE_URL || "https://kushcoder12.github.io/openo-ro
 const T = JSON.parse(readFileSync(join(SITE, "data/transit.json")));
 const PL = JSON.parse(readFileSync(join(SITE, "data/places.json"))).places;
 const net = createNetwork(T);
+const FARES = JSON.parse(readFileSync(join(SITE, "data/fares.json")));
+const fareText = (j) => { const f = journeyFare(FARES, net, j); return !f.parts.length ? "" : f.complete ? `adult fare ${yen(f.total)}` : "fare varies"; };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const slug = (s) => String(s).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "x";
@@ -46,12 +49,14 @@ function page(title, body, depth = 1, desc = "") {
   const up = "../".repeat(depth);
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>${esc(title)} · openo routo Kyoto</title>
 <meta name="description" content="${esc(desc || title)}">
 <link rel="stylesheet" href="${up}guide/guide.css"></head>
 <body><nav class="crumbs"><a href="${up}index.html">🧭 Route finder</a> · <a href="${up}guide/index.html">Guide</a></nav>
 ${body}
-<footer><p>Built ${esc(T.built)} from official open timetables (Kyoto Municipal Transportation Bureau, Kyoto Bus via ODPT) and OpenStreetMap (ODbL). Timetables change; check the board at the stop. <a href="${up}llms.txt">llms.txt</a></p></footer>
+<footer><p>Built ${esc(T.built)} from official open timetables and fare tables (Kyoto Municipal Transportation Bureau, Kyoto Bus via ODPT) and OpenStreetMap (ODbL). Timetables change; check the board at the stop. <a href="${up}llms.txt">llms.txt</a></p></footer>
 </body></html>`;
 }
 
@@ -297,7 +302,7 @@ for (const p of top) {
     const j = r.journeys[0];
     const link = `${BASE_URL}#from=${o.lat},${o.lon},${encodeURIComponent(o.label)}&to=${lat},${lon},${encodeURIComponent(name)}`;
     if (!j) { b += `<li>From <b>${esc(o.label)}</b>: no direct timetable connection found; walking takes about ${r.direct?.min} min.</li>`; continue; }
-    b += `<li>From <b>${esc(o.label)}</b> (${j.arrive - j.leave} min${j.approx ? ", approximate" : ""}): ${esc(journeyText(j, name))}. <a href="${esc(link)}">Open in route finder</a></li>`;
+    b += `<li>From <b>${esc(o.label)}</b> (${j.arrive - j.leave} min${j.approx ? ", approximate" : ""}${fareText(j) ? ", " + fareText(j) : ""}): ${esc(journeyText(j, name))}. <a href="${esc(link)}">Open in route finder</a></li>`;
   }
   b += `</ul>`;
   writeFileSync(join(OUT, file), page(`How to get to ${name} (${ja}) by subway and bus`, b, 2, `Getting to ${name} in Kyoto: nearest subway exit, bus stops and poles, sample routes.`));
@@ -349,6 +354,9 @@ const llms = `# openo routo — Kyoto subway & bus route finder
    ${BASE_URL}#from=<lat>,<lon>,<label>&to=<lat>,<lon>,<label>
    Optional: &at=YYYY-MM-DDTHH:MM (Kyoto time). Example:
    ${BASE_URL}#from=35.0022,135.7594,Shijo%20Exit%206&to=35.0233,135.76347,Kyoto%20Gyoen
+   Rules: both points must be inside the Kyoto area (34.86–35.16 N, 135.58–135.90 E); labels are
+   plain text, at most 80 characters; "at" must be within yesterday … 30 days ahead. Anything else
+   is ignored by the app.
 
 ## Key pages
 - Guide home: ${BASE_URL}guide/index.html
@@ -356,6 +364,16 @@ const llms = `# openo routo — Kyoto subway & bus route finder
 - All bus stops and poles: ${BASE_URL}guide/stops/index.html
 - All routes: ${BASE_URL}guide/routes/index.html
 - Sights (how to get there): ${BASE_URL}guide/places/index.html
+
+## Fares
+- Fares come from the operators' official fare tables (GTFS fare files), checked against the official
+  fare pages: ${BASE_URL}data/fares.json (machine-readable, with sources and dates).
+- Kyoto City Bus inside the uniform-fare zone: adult ${yen(FARES.operators.citybus.uniform.adult)}, child ${yen(FARES.operators.citybus.uniform.child)}. Routes outside that zone and Kyoto Bus charge by distance.
+- Subway: adult ${FARES.operators.subway.adult.map(yen).join(" / ")} by distance (one fare per subway trip, including a change of line).
+- The app shows the fare of each ride and a total. The total simply adds up the rides: transfer
+  discounts and day passes are not applied.
+${FARES.planned.filter((x) => x.status === "planned").map((x) => `- Planned: ${x.summary}`).join("\n")}
+- Never quote a fare that is not on these pages or in fares.json.
 
 ## Coverage and limits
 ${net.feeds.map((f) => `- ${f.en}: timetable ${f.version}, valid ${ymdStr(f.start)} to ${ymdStr(f.end)}${f.stale ? " (EXPIRED: times are approximate, matched by weekday)" : ""}`).join("\n")}
@@ -368,7 +386,7 @@ writeFileSync(join(SITE, "llms.txt"), llms);
 // ---------------------------------------------------------------- sitemap + sw version
 const files = [];
 (function walk(dir) {
-  for (const f of readdirSync(dir)) {
+  for (const f of readdirSync(dir).sort()) { // sorted: readdir order differs between macOS and Linux (CI)
     const p = join(dir, f);
     if (statSync(p).isDirectory()) walk(p); else if (f.endsWith(".html")) files.push(p.slice(SITE.length + 1));
   }
@@ -376,8 +394,11 @@ const files = [];
 writeFileSync(join(SITE, "sitemap.txt"), files.map((f) => BASE_URL + f).join("\n") + "\n");
 writeFileSync(join(SITE, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASE_URL}sitemap.txt\n`);
 
+// every file the service worker pre-caches: a change to any of them must bump its version
+const SW_FILES = [...readFileSync(join(SITE, "sw.js"), "utf8").match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g)]
+  .map((m) => m[1]).filter((f) => f !== "./");
 const h = createHash("sha1");
-for (const f of ["index.html", "css/app.css", "js/app.js", "js/router.js", "js/search.js", "data/transit.json", "data/places.json", "llms.txt"]) h.update(readFileSync(join(SITE, f)));
+for (const f of SW_FILES) h.update(readFileSync(join(SITE, f)));
 const ver = T.built + "-" + h.digest("hex").slice(0, 8);
 const swPath = join(SITE, "sw.js");
 writeFileSync(swPath, readFileSync(swPath, "utf8").replace(/const VERSION = "[^"]*";/, `const VERSION = "${ver}";`));

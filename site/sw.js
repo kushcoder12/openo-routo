@@ -1,11 +1,13 @@
 // openo routo service worker: app + timetables offline, map tiles cached as you browse.
-const VERSION = "2026-12-14-f53f17f0";
+// Caches only same-origin files and OpenFreeMap (map styles, tiles, fonts, sprites). Nothing else.
+const VERSION = "2026-12-14-205b4a8d";
 const SHELL = "shell-" + VERSION;
 const TILES = "tiles-v1";
 const GUIDE = "guide-v1";
 const FILES = [
-  "./", "index.html", "css/app.css", "js/app.js", "js/router.js", "js/search.js",
-  "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "data/transit.json", "data/places.json",
+  "./", "index.html", "css/app.css", "js/theme-init.js", "js/app.js", "js/router.js", "js/search.js",
+  "js/html.js", "js/fragment.js", "js/fares.js",
+  "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "data/transit.json", "data/places.json", "data/fares.json",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-180.png", "llms.txt",
 ];
 const MAX_TILES = 4000;

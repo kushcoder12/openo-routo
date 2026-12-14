@@ -15,6 +15,9 @@
    https://kushcoder12.github.io/openo-routo/#from=<lat>,<lon>,<label>&to=<lat>,<lon>,<label>
    Optional: &at=YYYY-MM-DDTHH:MM (Kyoto time). Example:
    https://kushcoder12.github.io/openo-routo/#from=35.0022,135.7594,Shijo%20Exit%206&to=35.0233,135.76347,Kyoto%20Gyoen
+   Rules: both points must be inside the Kyoto area (34.86–35.16 N, 135.58–135.90 E); labels are
+   plain text, at most 80 characters; "at" must be within yesterday … 30 days ahead. Anything else
+   is ignored by the app.
 
 ## Key pages
 - Guide home: https://kushcoder12.github.io/openo-routo/guide/index.html
@@ -22,6 +25,16 @@
 - All bus stops and poles: https://kushcoder12.github.io/openo-routo/guide/stops/index.html
 - All routes: https://kushcoder12.github.io/openo-routo/guide/routes/index.html
 - Sights (how to get there): https://kushcoder12.github.io/openo-routo/guide/places/index.html
+
+## Fares
+- Fares come from the operators' official fare tables (GTFS fare files), checked against the official
+  fare pages: https://kushcoder12.github.io/openo-routo/data/fares.json (machine-readable, with sources and dates).
+- Kyoto City Bus inside the uniform-fare zone: adult ¥230, child ¥120. Routes outside that zone and Kyoto Bus charge by distance.
+- Subway: adult ¥220 / ¥260 / ¥290 / ¥330 / ¥360 by distance (one fare per subway trip, including a change of line).
+- The app shows the fare of each ride and a total. The total simply adds up the rides: transfer
+  discounts and day passes are not applied.
+- Planned: Kyoto plans a two-tier fare for the City Bus uniform zone during FY2027: Kyoto residents ¥200, everyone else ¥360. Approved by the city council on 2026-12-08; it still needs national approval and no start date has been announced.
+- Never quote a fare that is not on these pages or in fares.json.
 
 ## Coverage and limits
 - Kyoto Municipal Subway: timetable 20260314, valid 2026-03-14 to 2027-03-31

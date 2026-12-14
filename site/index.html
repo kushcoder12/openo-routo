@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content-Security-Policy: no inline scripts or styles anywhere. GitHub Pages can't send
+       headers, so this is a meta tag (frame-ancestors is not supported there; the app has no
+       state-changing actions, see docs/SPEC-v2.md 12.2). MapLibre needs blob: workers and
+       data:/blob: images; map styles, tiles, glyphs and sprites come from OpenFreeMap. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.openfreemap.org; font-src 'self'; connect-src 'self' https://*.openfreemap.org; worker-src 'self' blob:; child-src blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
   <title>openo routo · Kyoto subway & bus route finder</title>
   <meta name="description" content="Free, offline-capable Kyoto subway and bus route finder. Exact subway exits, bus stop pole letters, and timetable-based routes from official open data. Runs entirely on your phone.">
@@ -17,14 +23,7 @@
   <link rel="alternate" type="text/plain" href="llms.txt" title="Guide for AI assistants">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="css/app.css">
-  <script>
-    // apply theme before paint
-    (function () {
-      var t = localStorage.getItem("theme") || "auto";
-      var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-    })();
-  </script>
+  <script src="js/theme-init.js"></script>
 </head>
 <body>
 <div class="app">
@@ -43,7 +42,7 @@
     </div>
   </header>
 
-  <div class="main">
+  <main class="main">
     <section id="map-wrap" aria-label="Map">
       <div id="map"></div>
       <div class="map-fallback" id="map-fallback" hidden>Map unavailable (it needs an internet connection the first time).<br>Routes, exits and timetables still work offline.</div>
@@ -83,7 +82,7 @@
             <div class="chips" id="chips"></div>
             <div class="suggest" id="suggest" hidden role="listbox"></div>
           </div>
-          <div id="results" class="panel-inner" style="margin-top:12px"></div>
+          <div id="results" class="panel-inner mt12"></div>
         </div>
 
         <!-- NEARBY -->
@@ -91,12 +90,12 @@
           <div class="card note">
             <h4>Departures near you</h4>
             <p>Uses your GPS, or the “From” place if you set one. Shows the nearest subway stations (with the closest exit) and bus poles with the next departures.</p>
-            <div class="actions" style="margin-top:8px">
+            <div class="actions mt8">
               <button class="btn primary" id="nearby-gps">📍 Use my location</button>
               <button class="btn" id="nearby-from">Use “From” place</button>
             </div>
           </div>
-          <div id="nearby" class="panel-inner" style="margin-top:12px"></div>
+          <div id="nearby" class="panel-inner mt12"></div>
         </div>
 
         <!-- Plain-text summary for people and AI assistants that read the page without running it -->
@@ -104,11 +103,11 @@
           <p><strong>openo routo</strong> finds Kyoto subway and bus routes on your phone, using the official open timetables of Kyoto Municipal Subway, Kyoto City Bus and Kyoto Bus, and OpenStreetMap places. It shows which <strong>subway exit</strong> to use and which <strong>bus stop pole</strong> (A, B, C…) to wait at. No account, no server, works offline after the first load.</p>
           <p>Text guide for every station, exit, bus stop and route: <a href="guide/index.html">guide/</a> · For AI assistants: <a href="llms.txt">llms.txt</a> · <a href="https://github.com/kushcoder12/openo-routo">Source on GitHub</a></p>
           <p id="data-notes">Train lines run by JR, Keihan, Hankyu, Randen and Eizan are not in the timetable yet; the app points them out when they are close to your start or destination.</p>
-          <p>Data: © Kyoto Municipal Transportation Bureau, © Kyoto Bus Co. — via the Public Transportation Open Data Center (ODPT). Places & map © OpenStreetMap contributors (ODbL), map tiles by OpenFreeMap. Timetables can change; check the board at the stop.</p>
+          <p>Data: © Kyoto Municipal Transportation Bureau, © Kyoto Bus Co. — via the Public Transportation Open Data Center (ODPT). Fares from the operators' official fare tables. Places & map © OpenStreetMap contributors (ODbL), map tiles by OpenFreeMap. Timetables can change; check the board at the stop.</p>
         </footer>
       </div>
     </section>
-  </div>
+  </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

@@ -1,0 +1,11 @@
+{
+  "_about": "Explicit, dated exceptions for scripts/check_data.mjs. Every exception expires: when it does, deploys fail until the data is refreshed or the exception is renewed with a written reason. See docs/VERIFIED.md.",
+  "approximate": {
+    "kyotobus": {
+      "until": "2027-01-31",
+      "reason": "Newest Kyoto Bus GTFS we hold ended 2026-09-30. Newer official feeds (latest 20261205) exist on ODPT but need an ODPT key; the app labels Kyoto Bus times 'approximate' until then."
+    }
+  },
+  "mirror_data_allowed_until": "2027-01-31",
+  "_mirror_note": "The timetables in the repo were built from public GitHub mirrors of the official ODPT feeds before v2. Releases must switch to the official ODPT downloads (needs an ODPT_KEY secret). Until this date the gate only warns."
+}
