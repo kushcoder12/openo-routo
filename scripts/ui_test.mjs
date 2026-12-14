@@ -1,6 +1,7 @@
 // End-to-end UI test in real headless Chrome via the DevTools protocol (no npm packages).
 // Serves site/ itself, so it can also go offline by stopping its own server.
 //   node scripts/ui_test.mjs [out-dir]            (CHROME=/path/to/chrome to override)
+//   UI_BASE=https://kushcoder12.github.io/openo-routo/ node scripts/ui_test.mjs   (live site; skips offline)
 // Asserts: search and routing work on a phone-sized screen in light and dark; fares show; colours
 // applied under the CSP; no CSP violations or exceptions; a malicious share link stays inert;
 // the app reloads and routes offline after the first visit.
@@ -17,7 +18,8 @@ mkdirSync(OUT, { recursive: true });
 rmSync(join(OUT, "profile"), { recursive: true, force: true });
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const CDP_PORT = 9333, WEB_PORT = 8766;
-const BASE = `http://localhost:${WEB_PORT}/`;
+const LIVE = process.env.UI_BASE || "";
+const BASE = LIVE || `http://localhost:${WEB_PORT}/`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------ static server
@@ -31,7 +33,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" });
   res.end(readFileSync(f));
 });
-await new Promise((r) => server.listen(WEB_PORT, "127.0.0.1", r));
+if (!LIVE) await new Promise((r) => server.listen(WEB_PORT, "127.0.0.1", r));
 
 // ------------------------------------------------------------ chrome
 const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${CDP_PORT}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
@@ -155,6 +157,7 @@ check("hash change: rejected 'to' clears the old destination", (await evalJS(`do
 check("malicious link: user told part of the link was ignored", /ignored/.test(await evalJS(`document.querySelector('#toast').textContent`) || ""));
 
 // Offline: the service worker must have cached everything after the first visit
+if (!LIVE) {
 check("service worker controls the page", await until(`navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller)`, 15000));
 await until(`caches.keys().then(k => k.some(x => x.startsWith('shell-')))`, 15000);
 await wait(1500);
@@ -164,6 +167,7 @@ await send("Page.navigate", { url: BASE + "index.html?offline=1" + kink }); // n
 check("offline: app reloads and routes", await until(`document.querySelectorAll('.result').length > 0`, 10000));
 check("offline: fares still shown", await evalJS(`/¥\\d/.test(document.querySelector('.r-fare')?.textContent || '')`));
 await shot("offline-7-kinkakuji");
+} else check("service worker controls the live page", await until(`navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller)`, 15000));
 
 // CSP and console
 const csp = await evalJS(`window.__csp`);
@@ -174,5 +178,6 @@ check("no exceptions or console errors", !bad.length, bad.slice(0, 5).join(" | "
 console.log("console (first 10):", logs.slice(0, 10));
 
 chrome.kill();
+if (!LIVE) server.close();
 console.log(failures.length ? `\nUI test: ${failures.length} FAILED, ${passed} passed` : `\nUI test: all ${passed} passed`);
 process.exit(failures.length ? 1 : 0);
