@@ -1,0 +1,12 @@
+
+:root{color-scheme:light dark}
+body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;max-width:900px;margin:0 auto;padding:16px 18px 40px;color:#15181d;background:#fff}
+a{color:#c13a24}h1{font-size:1.6em;line-height:1.2;margin:.4em 0}h2{margin-top:1.6em;font-size:1.2em;border-bottom:1px solid #e2e5ea;padding-bottom:4px}h3{font-size:1.02em;margin:1.2em 0 .3em}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:.4em 0}th,td{border-bottom:1px solid #e2e5ea;padding:5px 8px;text-align:left;vertical-align:top}
+.tt th{width:2.5em;color:#5d6573;font-variant-numeric:tabular-nums}.tt td{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.pole{display:inline-block;min-width:1.6em;padding:0 .35em;border-radius:5px;background:#15181d;color:#fff;font-weight:800;text-align:center}
+.muted,.crumbs,footer{color:#5d6573;font-size:13px}.ja{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+.cols{columns:2 240px}.cols li{break-inside:avoid}
+.badge{display:inline-block;padding:0 .4em;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
+details summary{cursor:pointer;color:#c13a24}
+@media(prefers-color-scheme:dark){body{color:#e9ebef;background:#0e1014}a,details summary{color:#ff8a70}th,td,h2{border-color:#2a2f38}.muted,.crumbs,footer,.tt th{color:#a3abb9}.pole{background:#e9ebef;color:#0e1014}}

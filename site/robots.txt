@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kushcoder12.github.io/openo-routo/sitemap.txt

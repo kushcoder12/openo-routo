@@ -1,0 +1,32 @@
+# openo routo — Kyoto subway & bus route finder
+
+> Free, open-source Kyoto transit helper built from the official open timetables
+> (Kyoto Municipal Subway, Kyoto City Bus, Kyoto Bus via ODPT) and OpenStreetMap.
+> The app (https://kushcoder12.github.io/openo-routo/) computes routes in the browser with JavaScript.
+> Everything below is static HTML that you can read without running scripts.
+
+## How to use this site to answer a Kyoto transit question
+1. Find the origin: if the person names a subway exit ("Shijo exit 6"), open the station page;
+   each exit has coordinates and the street corner it comes up at.
+2. Find the destination on the sights pages (guide/places/), which list the nearest subway
+   exit and nearest bus stops with their pole letters and routes.
+3. Check the bus stop page for which pole serves which route and direction, with times.
+4. To give a person an exact, live, clickable route, build this link (they open it on their phone):
+   https://kushcoder12.github.io/openo-routo/#from=<lat>,<lon>,<label>&to=<lat>,<lon>,<label>
+   Optional: &at=YYYY-MM-DDTHH:MM (Kyoto time). Example:
+   https://kushcoder12.github.io/openo-routo/#from=35.0022,135.7594,Shijo%20Exit%206&to=35.0233,135.76347,Kyoto%20Gyoen
+
+## Key pages
+- Guide home: https://kushcoder12.github.io/openo-routo/guide/index.html
+- Subway stations (exits, train times, buses at each exit): https://kushcoder12.github.io/openo-routo/guide/subway/K09.html (Shijo), https://kushcoder12.github.io/openo-routo/guide/subway/K11.html (Kyoto)
+- All bus stops and poles: https://kushcoder12.github.io/openo-routo/guide/stops/index.html
+- All routes: https://kushcoder12.github.io/openo-routo/guide/routes/index.html
+- Sights (how to get there): https://kushcoder12.github.io/openo-routo/guide/places/index.html
+
+## Coverage and limits
+- Kyoto Municipal Subway: timetable 20260314, valid 2026-03-14 to 2027-03-31
+- Kyoto City Bus: timetable Kyoto_City_Bus_GTFS_2026_0009_01, valid 2026-07-29 to 2027-03-31
+- Kyoto Bus: timetable 20260803_20260930, valid 2026-08-03 to 2026-09-30 (EXPIRED: times are approximate, matched by weekday)
+- Not included: JR, Keihan, Hankyu, Randen (Keifuku), Eizan, Kintetsu train timetables. Pages mention these stations when they are nearby.
+- Walking times are estimates (straight line x 1.3 at 4.5 km/h, plus ~3 min between street and subway platform).
+- Buses in Kyoto often run late in traffic. Timetables can change; the board at each pole is authoritative.

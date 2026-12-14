@@ -1,0 +1,9 @@
+[out:json][timeout:180];
+(
+  nwr["landuse"="religious"]["name"](34.86,135.58,35.16,135.90);
+  nwr["amenity"="place_of_worship"]["name"](34.86,135.58,35.16,135.90);
+  nwr["tourism"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["building"~"^(temple|shrine)$"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["amenity"~"^(bus_station)$"]["name"](34.86,135.58,35.16,135.90);
+);
+out center tags;

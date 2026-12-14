@@ -1,0 +1,16 @@
+[out:json][timeout:180];
+(
+  nwr["tourism"~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"]["name"](34.86,135.58,35.16,135.90);
+  nwr["historic"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["amenity"="place_of_worship"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["amenity"="place_of_worship"]["name"]["name:en"](34.86,135.58,35.16,135.90);
+  nwr["leisure"~"^(park|garden)$"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["leisure"~"^(park|garden)$"]["name"]["name:en"](34.86,135.58,35.16,135.90);
+  nwr["railway"~"^(station|halt)$"]["name"](34.86,135.58,35.16,135.90);
+  nwr["tourism"~"^(hotel|hostel|guest_house|apartment)$"]["name"](34.86,135.58,35.16,135.90);
+  nwr["shop"~"^(department_store|mall)$"]["name"](34.86,135.58,35.16,135.90);
+  nwr["amenity"~"^(marketplace|university|hospital|townhall)$"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+  nwr["place"~"^(neighbourhood|quarter|suburb)$"]["name"](34.86,135.58,35.16,135.90);
+  nwr["highway"="pedestrian"]["name"]["wikidata"](34.86,135.58,35.16,135.90);
+);
+out center tags;
